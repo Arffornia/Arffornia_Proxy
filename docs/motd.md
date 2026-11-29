@@ -46,4 +46,8 @@ same address (in memory only), else `default-language`. Older clients, which do 
 `fallback`, get plain text in that language.
 
 `header` (in `settings` and per entry) is either one text for every language or an `en`/`fr`
-map.
+map. Map keys must match `settings.languages`; other keys are ignored. An entry whose header map
+lacks a language uses its own header in the default language, not `settings.header`.
+
+Only `en` and `fr` reach the game: adding a language to `settings.languages` needs a new
+argument in `MotdService.PICK_LANGUAGES` and in the mod's lang files.

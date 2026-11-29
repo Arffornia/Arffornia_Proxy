@@ -15,6 +15,8 @@ import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.random.RandomGenerator;
@@ -39,6 +41,12 @@ import java.util.random.RandomGenerator;
 public final class MotdService {
 
     public static final String FILE_NAME = "motd.yml";
+
+    /** Translation key the Arffornia mod resolves to the argument of the player's language. */
+    public static final String PICK_KEY = "arffornia.motd.pick";
+
+    /** Argument order of {@link #renderAllLanguages}; fixed, because the mod's lang files point at it. */
+    public static final List<String> PICK_LANGUAGES = List.of("en", "fr");
 
     /** Shown only when no valid {@code motd.yml} is loaded. Deliberately not content. */
     public static final Component FALLBACK = Component.text("Arffornia", NamedTextColor.AQUA);
@@ -128,19 +136,54 @@ public final class MotdService {
             return FALLBACK;
         }
         Optional<MotdEntry> entry = MotdSelector.pick(current.entries(), day, random);
-        String header = entry.map(MotdEntry::header).orElse(null);
+        try {
+            return renderEntry(current, entry, day, language);
+        } catch (RuntimeException e) {
+            logInvalid(entry, e);
+            return FALLBACK;
+        }
+    }
+
+    /**
+     * Renders one entry drawn for {@code day} in every language of {@link #PICK_LANGUAGES}, as
+     * {@code {"translate":"arffornia.motd.pick","with":[en, fr],"fallback":"%N$s"}}. The ping
+     * cannot say which language the player uses, so the client picks: the Arffornia mod's
+     * lang files map {@value #PICK_KEY} to {@code %1$s} in English and {@code %2$s} in French,
+     * and a client without the mod shows {@code fallbackLanguage} through the fallback.
+     * Text components carry {@code fallback} since Minecraft 1.20.3 only.
+     */
+    public Component renderAllLanguages(LocalDate day, String fallbackLanguage) {
+        MotdConfig current = config;
+        if (current == null) {
+            return FALLBACK;
+        }
+        Optional<MotdEntry> entry = MotdSelector.pick(current.entries(), day, random);
+        List<Component> byLanguage = new ArrayList<>();
+        try {
+            for (String language : PICK_LANGUAGES) {
+                byLanguage.add(renderEntry(current, entry, day, language));
+            }
+        } catch (RuntimeException e) {
+            logInvalid(entry, e);
+            return FALLBACK;
+        }
+        int fallback = Math.max(0, PICK_LANGUAGES.indexOf(fallbackLanguage));
+        return Component.translatable(PICK_KEY, "%" + (fallback + 1) + "$s", byLanguage);
+    }
+
+    private Component renderEntry(MotdConfig current, Optional<MotdEntry> entry, LocalDate day, String language) {
+        String header = entry.map(e -> e.headerFor(language, current.defaultLanguage())).orElse(null);
         if (header == null) {
-            header = current.header();
+            header = current.headerFor(language);
         }
         String line = entry.map(e -> e.lineFor(language, current.defaultLanguage())).orElse("");
         String text = line.isEmpty() ? header : header + "<reset>\n" + line;
-        try {
-            return miniMessage.deserialize(text, ageTag(day));
-        } catch (RuntimeException e) {
-            logger.error("MOTD entry '{}' is not valid MiniMessage: {}",
-                    entry.map(MotdEntry::id).orElse("header"), e.getMessage());
-            return FALLBACK;
-        }
+        return miniMessage.deserialize(text, ageTag(day));
+    }
+
+    private void logInvalid(Optional<MotdEntry> entry, RuntimeException e) {
+        logger.error("MOTD entry '{}' is not valid MiniMessage: {}",
+                entry.map(MotdEntry::id).orElse("header"), e.getMessage());
     }
 
     /** {@code <age:YYYY>}: full years from {@code YYYY} to {@code day}. */

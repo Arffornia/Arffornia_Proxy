@@ -30,3 +30,20 @@ defines the MOTD:
 Besides standard MiniMessage, a line may use `<age:YYYY>`: the number of years from `YYYY` to
 the displayed day. The anniversary entry uses `<age:2016>` on 26 July (Arffornia was founded on
 26 July 2016), so it reads "Arffornia turns 10 today!" in 2026.
+
+## Languages
+
+The server-list ping does not say which language the player uses, so for clients from 1.20.3
+the plugin draws one entry and sends it in both languages:
+
+    {"translate": "arffornia.motd.pick", "with": [<en>, <fr>], "fallback": "%1$s"}
+
+The Arffornia mod's lang files resolve `arffornia.motd.pick` to `%1$s` (en_us) or `%2$s`
+(fr_fr), so the server list, the title screen splash and the loading screen show the player's
+own language. The argument order is fixed (`MotdService.PICK_LANGUAGES`) because those lang
+files point at it. A client without the mod uses `fallback`: the language last seen from the
+same address (in memory only), else `default-language`. Older clients, which do not know
+`fallback`, get plain text in that language.
+
+`header` (in `settings` and per entry) is either one text for every language or an `en`/`fr`
+map.

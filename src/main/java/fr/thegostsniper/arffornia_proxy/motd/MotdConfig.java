@@ -26,16 +26,17 @@ import java.util.Map;
  * @param zone            time zone used to decide which day it is
  * @param rememberLanguage whether to reuse the language of players who joined recently from
  *                        the same address (kept in memory only)
- * @param header          default first line, MiniMessage
+ * @param headers         default first line per language, MiniMessage
  * @param entries         all entries, in file order
  */
 public record MotdConfig(String defaultLanguage, List<String> supportedLanguages, ZoneId zone,
-                         boolean rememberLanguage, String header, List<MotdEntry> entries) {
+                         boolean rememberLanguage, Map<String, String> headers, List<MotdEntry> entries) {
 
     public static final int DEFAULT_DATED_PRIORITY = 10;
 
     public MotdConfig {
         supportedLanguages = List.copyOf(supportedLanguages);
+        headers = Map.copyOf(headers);
         entries = List.copyOf(entries);
     }
 
@@ -78,7 +79,10 @@ public record MotdConfig(String defaultLanguage, List<String> supportedLanguages
             throw new IOException("Invalid settings.timezone: " + e.getMessage(), e);
         }
         boolean remember = settings.node("remember-player-language").getBoolean(true);
-        String header = settings.node("header").getString("<gold><bold>Arffornia</bold></gold>");
+        Map<String, String> headers = perLanguage(settings.node("header"), supported);
+        if (headers.isEmpty()) {
+            headers = Map.of(defaultLanguage, "<gold><bold>Arffornia</bold></gold>");
+        }
 
         List<MotdEntry> entries = new ArrayList<>();
         int index = 0;
@@ -93,7 +97,7 @@ public record MotdConfig(String defaultLanguage, List<String> supportedLanguages
             }
             int priority = node.node("priority").getInt(schedule.isAlways() ? 0 : DEFAULT_DATED_PRIORITY);
             int weight = Math.max(1, node.node("weight").getInt(1));
-            String entryHeader = node.node("header").getString();
+            Map<String, String> entryHeaders = perLanguage(node.node("header"), supported);
 
             Map<String, String> lines = new LinkedHashMap<>();
             String any = node.node("text").getString();
@@ -111,8 +115,34 @@ public record MotdConfig(String defaultLanguage, List<String> supportedLanguages
             if (lines.isEmpty()) {
                 throw new IOException("Entry '" + id + "' has no text (set `text`, or one key per language)");
             }
-            entries.add(new MotdEntry(id, schedule, priority, weight, entryHeader, lines));
+            entries.add(new MotdEntry(id, schedule, priority, weight, entryHeaders, lines));
         }
-        return new MotdConfig(defaultLanguage, supported, zone, remember, header, entries);
+        return new MotdConfig(defaultLanguage, supported, zone, remember, headers, entries);
+    }
+
+    /** The default header for {@code language}, else the default language's, else any. */
+    public String headerFor(String language) {
+        return MotdEntry.pick(headers, language, defaultLanguage);
+    }
+
+    /** A scalar applies to every language; a map gives one value per language code. */
+    private static Map<String, String> perLanguage(CommentedConfigurationNode node, List<String> supported) {
+        Map<String, String> out = new LinkedHashMap<>();
+        if (node.isMap()) {
+            for (String lang : supported) {
+                String text = node.node(lang).getString();
+                if (text != null) {
+                    out.put(lang, text);
+                }
+            }
+        } else {
+            String text = node.getString();
+            if (text != null) {
+                for (String lang : supported) {
+                    out.put(lang, text);
+                }
+            }
+        }
+        return out;
     }
 }

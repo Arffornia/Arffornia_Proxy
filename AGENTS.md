@@ -31,7 +31,8 @@ using a service-account Sanctum token (`POST /auth/token/svc`). Nothing else (no
 
 ## Hard rules
 - **No secrets in the repo.** `config.properties` must hold placeholders only; real values come from provisioning.
-- Agents may merge their own PRs (squash) after CI is green and an agent review found no blocking issue. Agents never tag, release, push to main directly, or change production. Do not touch release workflow secret usage.
+- Agents may merge their own PR after green CI and an `/arffornia:review` stamp (owner decision 2026-11-07, docs/decisions/log.md). Tags, releases and production changes are the owner's. Do not touch release workflow secret usage.
+- Owner decisions: docs/decisions/log.md in Arffornia/docs.
 - Do not replace the owner's libraries (Nexus_*) with third-party ones.
 - Design choices (`needs-decision` issues) belong to the maintainer.
 - Security weaknesses not yet fixed: neutral issue/PR wording, no exploit details.

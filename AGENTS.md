@@ -4,7 +4,7 @@ Guide for AI agents and newcomers. Read this before changing anything.
 
 ## Purpose
 Velocity plugin that forwards NuVotifier `VotifierEvent`s to the Arffornia website API (`POST /vote/nuvotifier`)
-using a service-account Sanctum token (`POST /auth/token/svc`). Nothing else (no routing, no auth, no whitelist).
+using a service-account Sanctum token (`POST /auth/token/svc`), and sets the server-list MOTD from `motd.yml`. Nothing else (no routing, no auth, no whitelist).
 
 ## Repo map
 | Path | What |
@@ -45,7 +45,7 @@ using a service-account Sanctum token (`POST /auth/token/svc`). Nothing else (no
 ## Gotchas (from the audit)
 - Builds against the released `velocity-api:3.4.0`, the version the proxy runs (`runVelocity` uses the same).
 - NuVotifier is only published on jitpack (not on Maven Central or PaperMC), so the jitpack repository stays; it must be declared as a plugin dependency — see #4.
-- Votes go through a persistent queue (`plugins/arffornia_proxy/pending-votes.json`, max 1000, oldest dropped, backoff 5 s to 5 min). Each vote carries a UUID sent as `Idempotency-Key` header and `idempotency_key` body field; the website does not deduplicate on it yet (Arffornia_Website#194), so an ambiguous failure (timeout after the site recorded the vote) can still double a reward.
+- Votes go through a persistent queue (`plugins/arffornia_proxy/pending-votes.json`, max 1000, oldest dropped, backoff 5 s to 5 min). Each vote carries a UUID sent as `Idempotency-Key` header and `idempotency_key` body field; the website deduplicates on it, so a retry after an ambiguous failure (timeout after the site recorded the vote) does not double a reward.
 - The website token never expires; each re-auth mints a new token, so keep re-auth bounded and shared.
 
 ## Related repos

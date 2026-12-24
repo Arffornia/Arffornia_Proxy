@@ -1,11 +1,12 @@
 # Arffornia_Proxy
 
-Velocity plugin for the Arffornia Minecraft network. Its only job is to **forward NuVotifier votes to the Arffornia
-website API** (`POST /vote/nuvotifier`), authenticated with a website service account. Routing, online-mode auth,
+Velocity plugin for the Arffornia Minecraft network. It does two things: it **forwards NuVotifier votes to the
+Arffornia website API** (`POST /vote/nuvotifier`), authenticated with a website service account, and it **sets the
+server-list MOTD** from `motd.yml`, shipped by `Arffornia_Provisioning`. Routing, online-mode auth,
 modern forwarding and the NuVotifier listener itself are configured in Velocity / the `infra` repo, not here.
 The website turns each vote into points and a pending in-game reward.
 
-Architecture docs (coming soon): https://arffornia.github.io/docs/
+Architecture docs: https://arffornia.github.io/docs/components/proxy/
 
 ## Requirements
 - JDK 21 to run Gradle (the plugin is compiled for Java 21; the toolchain is provisioned automatically).
